@@ -9,5 +9,7 @@ I hve only used python and the library pygame.
 I plan to add lots of enemies a health bar, achievements, new terrains and bosses, potions, and new weapons.
 Created by Anay Sura (me).
 
+To play the game go to: https://nipecio123.itch.io/echoes-of-the-wild123. Then click "Run Game" and then your set!
+
 ONLY USED AI TO MAKE IT PLAYABLE BY OTHER PEOPLE. The game was not made by AI.
 WATCH GAMEPLAY HERE: https://youtube.com/shorts/zSERQgaGEo8?feature=share
