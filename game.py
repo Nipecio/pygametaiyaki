@@ -6,6 +6,9 @@ import pygame
 from player import Player
 from enemy import Enemy
 from world import World
+from items import ItemManager
+from particles import ParticleSystem
+from hud import HUD
 
 
 def load_image(path, alpha=False):
@@ -32,6 +35,9 @@ async def run_game(screen, clock):
 
     world = World(grass, tree, rock)
     player = Player(0, 0, character_image)
+    items = ItemManager()
+    particles = ParticleSystem()
+    hud = HUD(world.size)
 
     rng = random.Random()
     enemies = []
@@ -57,7 +63,8 @@ async def run_game(screen, clock):
                 if event.key == pygame.K_ESCAPE:
                     return True
                 if event.key == pygame.K_SPACE and player.health > 0:
-                    player.attack(now, enemies)
+                    if player.attack(now, enemies):
+                        particles.emit_slash(player.x, player.y, player.facing)
 
         if player.health > 0:
             keys = pygame.key.get_pressed()
@@ -65,11 +72,19 @@ async def run_game(screen, clock):
 
             for enemy in enemies:
                 damage = enemy.update(player.x, player.y, world, now)
-                if damage:
-                    player.take_damage(damage, now)
+                if damage and player.take_damage(damage, now):
+                    particles.emit_damage(player.x, player.y, damage)
 
-            alive_enemies = [enemy for enemy in enemies if enemy.health > 0]
-            defeated = len(enemies) - len(alive_enemies)
+            alive_enemies = []
+            defeated = 0
+            for enemy in enemies:
+                if enemy.health > 0:
+                    alive_enemies.append(enemy)
+                else:
+                    defeated += 1
+                    items.spawn_drop(enemy.x, enemy.y)
+                    particles.emit_burst(enemy.x, enemy.y, (71, 184, 118))
+
             if defeated:
                 score += defeated
                 enemies = alive_enemies
@@ -83,21 +98,21 @@ async def run_game(screen, clock):
                         )
                     )
 
+            items.update(player, now)
+            particles.update(now)
+
         camera_x = player.x - screen.get_width() // 2
         camera_y = player.y - screen.get_height() // 2
 
         world.draw_ground(screen, camera_x, camera_y)
         world.draw_objects(screen, camera_x, camera_y)
+        items.draw(screen, camera_x, camera_y, now)
         for enemy in enemies:
             enemy.draw(screen, camera_x, camera_y, now)
         player.draw(screen, camera_x, camera_y, now)
+        particles.draw(screen, camera_x, camera_y, now)
 
-        draw_bar(screen, 16, 16, 180, 16, player.health, player.max_health, (95, 201, 118), (45, 28, 30))
-        hp_text = small_font.render(f"HP {player.health}/{player.max_health}", True, (240, 240, 225))
-        screen.blit(hp_text, (22, 17))
-
-        score_text = font.render(f"Slimes defeated: {score}", True, (240, 240, 225))
-        screen.blit(score_text, (16, 40))
+        hud.draw(screen, player, enemies, world, score, items.coins_collected, now)
 
         if player.health <= 0:
             overlay = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
