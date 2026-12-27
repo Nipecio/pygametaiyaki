@@ -11,5 +11,5 @@ Created by Anay Sura (me).
 
 To play the game go to: https://nipecio123.itch.io/echoes-of-the-wild123. Then click "Run Game" and then your set!
 
-ONLY USED AI TO MAKE IT PLAYABLE BY OTHER PEOPLE. The game was not made by AI.
+ONLY USED AI TO MAKE IT PLAYABLE BY OTHER PEOPLE AND TO FIX BUGS BUT IT DID NOT CREATE ANYTHING NEW EXCEPT GIX BUGS THAT WOULD BE HARD TO FIX OTHERWISE. The game was NOT made by AI. 
 WATCH GAMEPLAY HERE: https://youtube.com/shorts/zSERQgaGEo8?feature=share
