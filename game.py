@@ -1,68 +1,46 @@
-import pygame
+import asyncio
+import math
 import random
+import pygame
 
-def run_game(screen, clock):
-
-    grass = pygame.image.load("assets/grass.png").convert()
-    character = pygame.image.load("assets/character.png").convert_alpha()
-    tree = pygame.image.load("assets/tree.png").convert_alpha()
-    rock = pygame.image.load("assets/rock.png").convert_alpha()
-
-    character = pygame.transform.scale(character, (64, 64))
-    tree = pygame.transform.scale(tree, (64, 96))
-    rock = pygame.transform.scale(rock, (32, 32))
+from player import Player
+from enemy import Enemy
+from world import World
 
 
-    player_x = 0
-    player_y = 0
-    player_speed = 3
+def load_image(path, alpha=False):
+        image = pygame.image.load(path)
+            return image.convert_alpha() if alpha else image.convert()
 
-    world_size = 2000
 
-    random.seed(10)
+def draw_bar(screen, x, y, width, height, value, maximum, fill, back):
+          pygame.draw.rect(screen, back, (x, y, width, height), border_radius=4)
+              amount = int(width * max(0, value) / maximum)
+              if amount:
+                         pygame.draw.rect(screen, fill, (x, y, amount, height), border_radius=4)
 
-    objects = []
 
-    for i in range(100):
-        x = random.randint(-world_size // 2, world_size // 2)
-        y = random.randint(-world_size // 2, world_size // 2)
+async def run_game(screen, clock):
+           try:
+                           grass = load_image("assets/grass.png")
+                                   character_image = load_image("assets/character.png", True)
+                                   tree = load_image("assets/tree.png", True)
+                                   rock = load_image("assets/rock.png", True)
+           except (pygame.error, FileNotFoundError) as error:
+                           print("Could not load an asset:", error)
+                                   return True
 
-        if random.random() < 0.65:
-            objects.append((tree, x, y))
-        else:
-            objects.append((rock, x,y))
-    running = True
-    while running:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                return False
+    world = World(grass, tree, rock)
+    player = Player(0, 0, character_image)
 
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    return True
+    rng = random.Random()
+    enemies = []
+    for _ in range(7):
+                angle = rng.random() * math.tau
+                        distance = rng.randint(230, 390)
+                        enemies.append(Enemy(math.cos(angle) * distance, math.sin(angle) * distance))
 
-        keys = pygame.key.get_pressed()
-
-        if keys[pygame.K_w] or keys[pygame.K_UP]:
-            player_y -= player_speed
-
-        if keys[pygame.K_s] or keys[pygame.K_DOWN]:
-            player_y += player_speed
-
-        if keys[pygame.K_a] or keys[pygame.K_LEFT]:
-            player_x -= player_speed
-
-        if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
-            player_x += player_speed
-
-        camera_x = player_x - 320
-        camera_y = player_y - 320
-        for y in range(0,640,16):
-            for x in range(0,640,16):
-                screen.blit(grass, (x,y))
-        for image, x,y in objects:
-            screen.blit(image, (x- camera_x, y - camera_y))
-        screen.blit(character, (320,320))
-        pygame.display.flip()
-        clock.tick(60)
-    return True
+    font = pygame.font.Font(None, 25)
+    small_font = pygame.font.Font(None, 20)
+    title_font = pygame.font.Font(None, 62)
+  

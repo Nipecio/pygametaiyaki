@@ -1,111 +1,112 @@
+import asyncio
 import pygame
 from game import run_game
 
 pygame.init()
 
-screen = pygame.display.set_mode((640,640))
+WIDTH, HEIGHT = 640, 640
+SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Echoes of the Wild")
+CLOCK = pygame.time.Clock()
 
-clock = pygame.time.Clock()
+TITLE_FONT = pygame.font.Font(None, 76)
+SUB_FONT = pygame.font.Font(None, 27)
+BUTTON_FONT = pygame.font.Font(None, 34)
+SMALL_FONT = pygame.font.Font(None, 23)
 
-title_font = pygame.font.Font(None,64)
-button_font = pygame.font.Font(None, 36)
-small_font = pygame.font.Font(None,28)
 
-grass = pygame.image.load("assets/grass.png").convert()
-character = pygame.image.load("assets/character.png").convert_alpha()
-menu_background = pygame.image.load("assets/menu_background.png").convert()
+def draw_text(surface, text, font, color, center):
+        image = font.render(text, True, color)
+            surface.blit(image, image.get_rect(center=center))
 
-character = pygame.transform.scale(character,(64,64))
-menu_background = pygame.transform.scale(menu_background, (640,640))
 
-player_x=288
-player_y=288
-player_speed=3
+def draw_button(surface, rect, text, mouse_pos):
+          hovered = rect.collidepoint(mouse_pos)
+              fill = (48, 77, 65) if hovered else (25, 43, 39)
+              border = (207, 207, 151) if hovered else (105, 139, 111)
+              pygame.draw.rect(surface, fill, rect, border_radius=8)
+              pygame.draw.rect(surface, border, rect, 2, border_radius=8)
+              draw_text(surface, text, BUTTON_FONT, (242, 239, 211), rect.center)
 
-game_state = "menu"
-menu_message = ""
 
-new_game_button = pygame.Rect(220,270,200,50)
-continue_button = pygame.Rect(220,335,200,50)
-settings_button = pygame.Rect(220,400,200,50)
-quit_button = pygame.Rect(220,465,200,50)
-back_button = pygame.Rect(220,450,200,50)
+async def main():
+           try:
+                          background = pygame.image.load("assets/menu_background.png").convert()
+                                  background = pygame.transform.scale(background, (WIDTH, HEIGHT))
+           except (pygame.error, FileNo tFoundError):
+                           background = pygame.Surface((WIDTH, HEIGHT))
+                                   background.fill((20, 37, 34))
 
-def draw_button(text, button_rect):
-    mouse_pos = pygame.mouse.get_pos()
+    buttons = {
+                    "new": pygame.Rect(210, 300, 220, 52),
+                            "controls": pygame.Rect(210, 370, 220, 52),
+                                    "quit": pygame.Rect(210, 440, 220, 52),
+                                        }
+    state = "menu"
+    message = ""
+    running = True
 
-    if button_rect.collidepoint(mouse_pos):
-        color = (90,125,95)
-        border_color = (235,225,175)
-    else:
-        color = (25,45,43)
-        border_color = (130,155,125)
+    while running:
+                for event in pygame.event.get():
+                                    if event.type == pygame.QUIT:
+                                                            running = False
 
-    pygame.draw.rect(screen,color,button_rect)
-    pygame.draw.rect(screen,border_color, button_rect,3)
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                if state == "controls":
+                            state = "menu"
 
-    text_surface = button_font.render(text, True, (245, 240,215))
-    text_rect = text_surface.get_rect(center=button_rect.center)
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if state == "menu":
+                            if buttons["new"].collidepoint(event.pos):
+                                                            result = await run_game(SCREEN, CLOCK)
+                                                                                    if result is False:
+                                                                                                running = False
+                                                                                                                        message = ""
+                                                                                    elif buttons["controls"].collidepoint(event.pos):
+                                                                                            state = "controls"
+                                                                                    elif buttons["quit"].collidepoint(event.pos):
+                                                                                            running = False
+                                                                                    elif state == "controls":
+                                                                                        state = "menu"
 
-    screen.blit(text_surface, text_rect)
+        SCREEN.blit(background, (0, 0))
+        shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        shade.fill((5, 15, 13, 115))
+        SCREEN.blit(shade, (0, 0))
 
-running = True
+        if state == "menu":
+                    draw_text(SCREEN, "ECHOES", TITLE_FONT, (239, 238, 194), (320, 175))
+                                draw_text(SCREEN, "OF THE WILD", SUB_FONT, (190, 211, 174), (320, 222))
+                                pygame.draw.line(SCREEN, (139, 164, 125), (235, 248), (405, 248), 2)
+                                for rect, label in [
+                                                        (buttons["new"], "NEW GAME"),
+                                                                        (buttons["controls"], "HOW TO PLAY"),
+                                                                                        (buttons["quit"], "QUIT"),
+                                                                                                    ]:
+                                            draw_button(SCREEN, rect, label, pygame.mouse.get_pos())
+                                                        if message:
+                                                                    draw_text(SCREEN, message, SMALL_FONT, (255, 225, 180), (320, 535))
+                                                        else:
+                                                                draw_text(SCREEN, "HOW TO PLAY", TITLE_FONT, (239, 238, 194), (320, 180))
+                                                                            controls = [
+                                                                                                    "WASD / Arrow keys  -  Move",
+                                                                                                                    "SPACE  -  Swing your weapon",
+                                                                                                                                    "ESC  -  Return to the main menu",
+                                                                                                                                                    "",
+                                                                                                                                                                    "Slimes will chase you when they get close.",
+                                                                                                                                                                                    "Face an enemy and get within range to hit it.",
+                                                                                                                                                                                                ]
+                                                                            for i, line in enumerate(controls):
+                                                                                        draw_text(SCREEN, line, SUB_FONT, (231, 233, 207), (320, 280 + i * 38))
+                                                                                                    draw_button(SCREEN, pygame.Rect(210, 510, 220, 52), "BACK", pygame.mouse.get_pos())
 
-while running:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
-        if event.type == pygame.KEYDOWN:
-             if event.key == pygame.K_ESCAPE:
-                if game_state == "game":
-                    game_state = "menu"
-                elif game_state == "settings":
-                    game_state = "menu"
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if game_state == "menu":
-                if new_game_button.collidepoint(event.pos):
-                    if not run_game(screen, clock):
-                        running = False
-                    menu_message = ""
-                elif continue_button.collidepoint(event.pos):
-                    menu_message = "No saved games yet!"
-                elif settings_button.collidepoint(event.pos):
-                    game_state = "settings"
-                elif quit_button.collidepoint(event.pos):
-                    running = False
-            elif game_state == "settings":
-                if back_button.collidepoint(event.pos):
-                    game_state = "menu"
-    if game_state == "menu":
-         screen.blit(menu_background,(0,0))
+        pygame.display.flip()
+        CLOCK.tick(60)
+        await asyncio.sleep(0)
 
-         title = title_font.render("Echoes of the Wild", True, (245, 245,195))
-         title_rect = title.get_rect(center=(320,175))
-         screen.blit(title,title_rect)
+    pygame.quit()
 
-         draw_button("New Game", new_game_button)
-         draw_button("Continue", continue_button)
-         draw_button("Settings", settings_button)
-         draw_button("Quit", quit_button)
 
-         if menu_message:
-            message = small_font.render(menu_message, True, (255,235,190))
-            message_rect = message.get_rect(center=(320,545))
-            screen.blit(message, message_rect)
-    elif game_state == "settings":
-        screen.blit(menu_background, (0,0))
-        title = title_font.render("Settings", True, (245,235,195))
-        title_rect = title.get_rect(center=(320,200))
-        screen.blit(title, title_rect)
-
-        message = small_font.render("Settings will be added later", True, (245,235,190))
-        message_rect = message.get_rect(center=(320,330))
-        screen.blit(message,message_rect)
-
-        draw_button("Back", back_button)
-    
-    pygame.display.flip()
-    clock.tick(60)
-
-pygame.quit()
+if __name__ == "__main__":
+            asyncio.run(main())
+            
